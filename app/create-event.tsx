@@ -1,3 +1,4 @@
+import { BLUE } from '@/constants/theme';
 import { useMemo, useState } from 'react';
 import {
   Alert,
@@ -16,7 +17,7 @@ import { StatusBar } from 'expo-status-bar';
 import { supabase } from '@/lib/supabase';
 import { useTheme, type AppTheme } from '@/lib/theme';
 
-const BLUE = '#0284C7';
+
 
 const CATEGORIES = [
   'Basketball', 'Football', 'Gaming', 'Jazz', 'Volleyball',
