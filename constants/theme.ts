@@ -4,7 +4,6 @@
  * [Tamagui](https://tamagui.dev/), [unistyles](https://reactnativeunistyles.vercel.app), etc.
  */
 
-import { BLUE } from '@/constants/theme';
 import { Platform } from 'react-native';
 
 const tintColorLight = '#0a7ea4';
