@@ -36,7 +36,7 @@ const LIGHT = {
   brandBg: '#0284C7',
   brandInputBg: 'rgba(255,255,255,0.15)',
   brandInputBorder: 'rgba(255,255,255,0.20)',
-  tileUrl: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+  tileUrl: `https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key=${process.env.EXPO_PUBLIC_CARTO_KEY}`,
 };
 
 const DARK = {
@@ -53,7 +53,7 @@ const DARK = {
   brandBg: '#0F172A',
   brandInputBg: 'rgba(255,255,255,0.08)',
   brandInputBorder: 'rgba(255,255,255,0.12)',
-  tileUrl: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+  tileUrl: `https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png?key=${process.env.EXPO_PUBLIC_CARTO_KEY}`,
 };
 
 const ThemeContext = createContext<AppTheme>({
