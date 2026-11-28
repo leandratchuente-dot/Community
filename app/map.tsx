@@ -747,6 +747,24 @@ export default function MapScreen() {
         pointerEvents="box-none"
         onLayout={(e) => setControlsHeight(e.nativeEvent.layout.height)}
       >
+        {/* "No events today" pill — only the pill itself catches touches */}
+        {!listView && activeFilter === 'today' && eventsLoaded && visibleEvents.length === 0 && (
+          <View style={styles.emptyPillRow} pointerEvents="box-none">
+            <View style={styles.emptyPill}>
+              <Text style={styles.emptyPillText}>No events today</Text>
+              {currentUserId && (
+                <TouchableOpacity
+                  onPress={() => router.push('/create-event')}
+                  activeOpacity={0.7}
+                  hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
+                >
+                  <Text style={styles.emptyPillAction}>Create one</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          </View>
+        )}
+
         <View style={styles.tabRow} pointerEvents="auto">
           {([
             { key: 'today',       label: 'Today',          icon: '📅' },
@@ -822,25 +840,6 @@ export default function MapScreen() {
         </View>
       </View>
       </KeyboardAvoidingView>
-
-      {/* ── "No events today" overlay on the map ── */}
-      {!listView && activeFilter === 'today' && eventsLoaded && visibleEvents.length === 0 && (
-        <View style={styles.emptyOverlay} pointerEvents="box-none">
-          <View style={styles.emptyCard} pointerEvents="auto">
-            <Text style={styles.emptyEmoji}>📭</Text>
-            <Text style={styles.emptyTitle}>No events today</Text>
-            {currentUserId && (
-              <TouchableOpacity
-                style={styles.emptyCreateBtn}
-                onPress={() => router.push('/create-event')}
-                activeOpacity={0.85}
-              >
-                <Text style={styles.emptyCreateBtnText}>Create an event</Text>
-              </TouchableOpacity>
-            )}
-          </View>
-        </View>
-      )}
 
       {/* ── event detail bottom panel ── */}
       {selectedEvent && (
@@ -1103,50 +1102,33 @@ function makeStyles(t: AppTheme) {
     tabTextActive: {
       color: '#FFFFFF',
     },
-    /* ── no events today overlay ── */
-    emptyOverlay: {
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
+    /* ── no events today pill ── */
+    emptyPillRow: {
       alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: 32,
     },
-    emptyCard: {
+    emptyPill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
       backgroundColor: t.surface,
-      borderRadius: 24,
-      padding: 32,
-      alignItems: 'center',
-      gap: 8,
+      borderRadius: 50,
+      paddingVertical: 9,
+      paddingHorizontal: 16,
       shadowColor: '#000',
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: t.isDark ? 0.4 : 0.1,
-      shadowRadius: 16,
-      elevation: 8,
-      width: '100%',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: t.isDark ? 0.3 : 0.1,
+      shadowRadius: 8,
+      elevation: 4,
     },
-    emptyEmoji: {
-      fontSize: 40,
-      marginBottom: 4,
-    },
-    emptyTitle: {
-      fontSize: 17,
-      fontWeight: '800',
+    emptyPillText: {
+      fontSize: 13,
+      fontWeight: '600',
       color: t.text,
     },
-    emptyCreateBtn: {
-      marginTop: 8,
-      backgroundColor: '#0284C7',
-      paddingVertical: 12,
-      paddingHorizontal: 28,
-      borderRadius: 50,
-    },
-    emptyCreateBtnText: {
-      fontSize: 14,
+    emptyPillAction: {
+      fontSize: 13,
       fontWeight: '700',
-      color: '#FFFFFF',
+      color: '#0284C7',
     },
     /* ── event detail card ── */
     card: {
