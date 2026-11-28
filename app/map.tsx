@@ -426,6 +426,9 @@ export default function MapScreen() {
     [eventsLoaded, t.isDark],
   );
 
+  // drives the "No events today" pill — ignores the search text on purpose
+  const hasEventsToday = events.some((e) => isToday(e.date));
+
   // ── visible events (used both for map filter and list view) ──
   const visibleEvents = events.filter((e) => {
     let matchFilter: boolean;
@@ -748,7 +751,7 @@ export default function MapScreen() {
         onLayout={(e) => setControlsHeight(e.nativeEvent.layout.height)}
       >
         {/* "No events today" pill — only the pill itself catches touches */}
-        {!listView && activeFilter === 'today' && eventsLoaded && visibleEvents.length === 0 && (
+        {!listView && activeFilter === 'today' && eventsLoaded && !hasEventsToday && (
           <View style={styles.emptyPillRow} pointerEvents="box-none">
             <View style={styles.emptyPill}>
               <Text style={styles.emptyPillText}>No events today</Text>
