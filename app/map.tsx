@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
+  KeyboardAvoidingView,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -12,6 +14,7 @@ import { WebView, WebViewMessageEvent } from 'react-native-webview';
 import * as Location from 'expo-location';
 import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect, useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { supabase } from '@/lib/supabase';
 import { useTheme, type AppTheme } from '@/lib/theme';
 
@@ -306,7 +309,10 @@ function buildLeafletHTML(events: EventPin[], tileUrl: string, isDark: boolean):
 export default function MapScreen() {
   const router = useRouter();
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const webViewRef = useRef<WebView>(null);
+  // measured height of the bottom controls, used to lift Leaflet's attribution/zoom above them
+  const [controlsHeight, setControlsHeight] = useState(0);
 
   const [events, setEvents] = useState<EventPin[]>([]);
   const [eventsLoaded, setEventsLoaded] = useState(false);
@@ -446,6 +452,17 @@ export default function MapScreen() {
       `handleMessage(${JSON.stringify(JSON.stringify({ type: 'filter', ids }))});true;`
     );
   }, [activeFilter, search, myCommunityCategories]);
+
+  // keep Leaflet's bottom controls (attribution + zoom) clear of the RN controls overlay
+  function applyMapBottomInset() {
+    webViewRef.current?.injectJavaScript(
+      `document.querySelectorAll('.leaflet-bottom').forEach(function (el) { el.style.bottom = '${controlsHeight}px'; });true;`
+    );
+  }
+
+  useEffect(() => {
+    applyMapBottomInset();
+  }, [controlsHeight]);
 
   // ── pan helper ──
   function panMapTo(lat: number, lng: number, zoom = 15) {
@@ -652,6 +669,7 @@ export default function MapScreen() {
         javaScriptEnabled
         domStorageEnabled
         onMessage={handleMessage}
+        onLoadEnd={applyMapBottomInset}
         scrollEnabled={false}
         bounces={false}
       />
@@ -660,7 +678,10 @@ export default function MapScreen() {
       {listView && (
         <View style={[StyleSheet.absoluteFillObject, styles.listContainer]}>
           <ScrollView
-            contentContainerStyle={styles.listContent}
+            contentContainerStyle={[
+              styles.listContent,
+              { paddingTop: insets.top + 16, paddingBottom: controlsHeight + 16 },
+            ]}
             keyboardShouldPersistTaps="handled"
           >
             {visibleEvents.length === 0 ? (
@@ -713,8 +734,40 @@ export default function MapScreen() {
         </View>
       )}
 
-      {/* ── search + filter overlay ── */}
-      <View style={styles.overlay} pointerEvents="box-none">
+      {/* ── search + filter controls, pinned to the bottom within thumb reach ── */}
+      <KeyboardAvoidingView
+        style={styles.overlay}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        // the controls already pad for the home indicator, so don't add that space again above the keyboard
+        keyboardVerticalOffset={-insets.bottom}
+        pointerEvents="box-none"
+      >
+      <View
+        style={[styles.overlayInner, { paddingBottom: insets.bottom + 12 }]}
+        pointerEvents="box-none"
+        onLayout={(e) => setControlsHeight(e.nativeEvent.layout.height)}
+      >
+        <View style={styles.tabRow} pointerEvents="auto">
+          {([
+            { key: 'today',       label: 'Today',          icon: '📅' },
+            { key: 'week',        label: 'This week',      icon: '📅' },
+            { key: 'communities', label: 'My communities', icon: '👥' },
+          ] as { key: TabFilter; label: string; icon: string }[]).map(({ key, label, icon }) => {
+            const active = activeFilter === key;
+            return (
+              <TouchableOpacity
+                key={key}
+                style={[styles.tab, active && styles.tabActive]}
+                onPress={() => setActiveFilter(key)}
+                activeOpacity={0.75}
+              >
+                <Text style={styles.tabIcon}>{icon}</Text>
+                <Text style={[styles.tabText, active && styles.tabTextActive]}>{label}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
         <View style={styles.searchRow} pointerEvents="auto">
           {/* create event */}
           <TouchableOpacity
@@ -767,28 +820,8 @@ export default function MapScreen() {
             <Text style={styles.iconBtnText}>🚪</Text>
           </TouchableOpacity>
         </View>
-
-        <View style={styles.tabRow} pointerEvents="auto">
-          {([
-            { key: 'today',       label: 'Today',          icon: '📅' },
-            { key: 'week',        label: 'This week',      icon: '📅' },
-            { key: 'communities', label: 'My communities', icon: '👥' },
-          ] as { key: TabFilter; label: string; icon: string }[]).map(({ key, label, icon }) => {
-            const active = activeFilter === key;
-            return (
-              <TouchableOpacity
-                key={key}
-                style={[styles.tab, active && styles.tabActive]}
-                onPress={() => setActiveFilter(key)}
-                activeOpacity={0.75}
-              >
-                <Text style={styles.tabIcon}>{icon}</Text>
-                <Text style={[styles.tabText, active && styles.tabTextActive]}>{label}</Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
       </View>
+      </KeyboardAvoidingView>
 
       {/* ── "No events today" overlay on the map ── */}
       {!listView && activeFilter === 'today' && eventsLoaded && visibleEvents.length === 0 && (
@@ -897,9 +930,7 @@ function makeStyles(t: AppTheme) {
       backgroundColor: t.bg,
     },
     listContent: {
-      paddingTop: 168,
       paddingHorizontal: 16,
-      paddingBottom: 32,
       gap: 10,
     },
     listEmpty: {
@@ -978,9 +1009,11 @@ function makeStyles(t: AppTheme) {
     /* ── overlay ── */
     overlay: {
       position: 'absolute',
-      top: 56,
+      bottom: 0,
       left: 0,
       right: 0,
+    },
+    overlayInner: {
       paddingHorizontal: 16,
       gap: 10,
     },
